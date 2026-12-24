@@ -40,7 +40,9 @@ h1{font-size:32px;margin:0}h2{font-size:26px;margin:0;overflow-wrap:anywhere}p{m
 main{padding:clamp(22px,4vw,52px);max-width:820px;width:100%}
 label{display:block;font-size:14px;font-weight:500;color:var(--mut)}
 input{display:block;width:100%;height:50px;margin-top:6px;padding:0 14px;font:500 16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px}
-input::placeholder{color:var(--mut);opacity:.75;font-weight:400}
+textarea{display:block;width:100%;min-height:76px;margin-top:6px;padding:12px 14px;font:500 16px/1.4 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;resize:vertical}textarea:focus{outline:0;border-color:var(--ink)}
+.w{grid-column:1/-1}.desc{grid-column:2/-1;color:var(--mut);font-size:15px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}.mrow .desc{grid-column:1/-1}
+input::placeholder,textarea::placeholder{color:var(--mut);opacity:.75;font-weight:400}
 input:focus{outline:0;border-color:var(--ink)}
 button{font:600 15px Inter,sans-serif;color:var(--ink);background:none;border:1.5px solid var(--line);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer}
 button:hover{border-color:var(--ink)}button:focus-visible{outline:3px solid var(--done);outline-offset:2px}
@@ -87,6 +89,7 @@ button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 <label><span id="ln">Nome</span><input id="n" maxlength="80" placeholder="Es. Vacanza, Marco, auto nuova"></label>
 <label><span id="lg">Euro da raggiungere</span><input id="g" inputmode="decimal" placeholder="1.000"></label>
 <label><span id="ls">Euro già arrivati</span><input id="s" inputmode="decimal" placeholder="0"></label>
+<label class="w">Descrizione (facoltativa)<textarea id="nd" rows="2" maxlength="500"></textarea></label>
 <p class="err" id="e1" role="alert" hidden></p>
 <button class="pri" id="addb">Aggiungi alla lista</button></form>
 <form id="cf" novalidate autocomplete="off" hidden>
@@ -94,6 +97,7 @@ button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 <label>Guadagno totale<input id="ci" inputmode="decimal" placeholder="0"></label>
 <label>Spese totali<input id="ce" inputmode="decimal" placeholder="0"></label>
 <div class="res"><span>Utile rimasto</span><output id="cu" for="ci ce">0 €</output></div>
+<label class="w">Descrizione (facoltativa)<textarea id="cn" rows="2" maxlength="500" placeholder="Es. tredicesima, bollette, regali"></textarea></label>
 <p class="err" id="e4" role="alert" hidden></p>
 <div class="two"><button class="pri" id="cb" disabled>Salva mese</button><button type="button" id="cd" hidden>Elimina</button></div></form>
 <div class="tabs" id="tabs" hidden></div>
@@ -108,6 +112,7 @@ button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 <div class="two"><button type="button" id="minus">Togli</button><button class="pri" id="plus">Aggiungi euro</button></div><button type="button" data-x>Annulla</button></form></dialog>
 <dialog id="de" aria-labelledby="dt"><form id="fe" novalidate autocomplete="off"><h2 id="dt">Modifica</h2>
 <label><span id="xn">Nome</span><input id="en" maxlength="80"></label><label><span id="xg">Euro da raggiungere</span><input id="eg" inputmode="decimal"></label><label><span id="xs">Euro arrivati</span><input id="es" inputmode="decimal"></label>
+<label>Descrizione (facoltativa)<textarea id="ed" rows="3" maxlength="500"></textarea></label>
 <p class="err" id="e3" role="alert" hidden></p><div class="two"><button type="button" id="del">Elimina</button><button class="pri">Salva</button></div><button type="button" data-x>Annulla</button></form></dialog>
 <div id="toast" role="status" hidden><span id="tt"></span><button id="undo">Annulla</button></div>
 <script>{
@@ -149,9 +154,10 @@ function save(id,v){
 }
 function apply(m){items=m;draw()}
 
+const setDesc=(p,o)=>{p.textContent=o.desc||'';p.hidden=!o.desc},descOf=i=>{const d=$(i).value.trim();return d?{desc:d}:{}};
 function mkRow(id){
   const li=document.createElement('li');li.className='row';
-  li.innerHTML='<button class="chk"><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button><b></b><div class="act"><button class="ad pri">+ €</button><button class="ed">Modifica</button></div><div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><div class="meta"><span><strong></strong> <span class="of"></span></span><span class="left"></span></div>';
+  li.innerHTML='<button class="chk"><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button><b></b><div class="act"><button class="ad pri">+ €</button><button class="ed">Modifica</button></div><p class="desc"></p><div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><div class="meta"><span><strong></strong> <span class="of"></span></span><span class="left"></span></div>';
   const q=s=>li.querySelector(s);
   q('.chk').onclick=()=>{const o=items.get(id);
     if(o.got<o.goal){save(id,{...o,prev:o.got,got:o.goal});toast('“'+o.name+'” '+T[view].marked,()=>save(id,o))}
@@ -170,25 +176,25 @@ function years(){const have=new Set([...$('cy').options].map(o=>o.value)),y=now.
 years();$('cm').value=String(now.getMonth()+1).padStart(2,'0');
 const money=i=>$(i).value.trim()?cents($(i).value):0;
 function util(){const u=money('ci')-money('ce');$('cu').textContent=Number.isNaN(u)?'–':eur(u);$('cu').className=u<0?'neg':''}
-function fill(){const o=items.get(mid(sel()));if(!dirty){$('ci').value=o?plain(o.inc):'';$('ce').value=o?plain(o.exp):'';$('e4').hidden=true}
+function fill(){const o=items.get(mid(sel()));if(!dirty){$('ci').value=o?plain(o.inc):'';$('ce').value=o?plain(o.exp):'';$('cn').value=o?.desc||'';$('e4').hidden=true}
   $('cb').textContent=o?'Aggiorna mese':'Salva mese';$('cd').hidden=!o;util()}
 $('cm').onchange=$('cy').onchange=()=>{dirty=false;draw()};
-$('ci').oninput=$('ce').oninput=()=>{dirty=true;util()};
+$('ci').oninput=$('ce').oninput=$('cn').oninput=()=>{dirty=true;util()};
 $('cf').onsubmit=e=>{e.preventDefault();if(!ready)return;const a=money('ci'),b=money('ce'),bad=!(a>=0)?['ci','Il guadagno deve essere un numero, per esempio 1.800.']:!(b>=0)?['ce','Le spese devono essere un numero, per esempio 1.200.']:!a&&!b?['ci','Scrivi il guadagno o le spese del mese.']:null;
   $('e4').hidden=!bad;if(bad){$('e4').textContent=bad[1];$(bad[0]).focus();return}
-  const ym=sel(),id=mid(ym),old=items.get(id);dirty=false;save(id,{kind:'c',ym,name:mname(ym),inc:a,exp:b,at:old?old.at:Date.now()});toast(mname(ym)+' salvato',()=>save(id,old||null))};
+  const ym=sel(),id=mid(ym),old=items.get(id);dirty=false;save(id,{kind:'c',ym,name:mname(ym),inc:a,exp:b,...descOf('cn'),at:old?old.at:Date.now()});toast(mname(ym)+' salvato',()=>save(id,old||null))};
 $('cd').onclick=()=>{const id=mid(sel()),o=items.get(id);if(o){dirty=false;save(id,null);toast(o.name+' eliminato',()=>save(id,o))}};
 function drawC(){
   years();fill();const L=[...items.values()].filter(o=>o.kind==='c').sort((a,b)=>a.ym<b.ym?1:-1),here=new Set(L.map(o=>o.ym));
   for(const [k,li] of mrows)if(!here.has(k)){li.remove();mrows.delete(k)}
   let prev=null;
   for(const o of L){let li=mrows.get(o.ym);
-    if(!li){const ym=o.ym;li=document.createElement('li');li.className='row mrow';li.innerHTML='<b></b><div class="act"><button class="pri">+ €</button><button>Modifica</button></div><div class="track" role="img"><i></i></div><div class="meta"><span class="tot"></span><span class="left"></span></div>';
+    if(!li){const ym=o.ym;li=document.createElement('li');li.className='row mrow';li.innerHTML='<b></b><div class="act"><button class="pri">+ €</button><button>Modifica</button></div><p class="desc"></p><div class="track" role="img"><i></i></div><div class="meta"><span class="tot"></span><span class="left"></span></div>';
       const [p,e]=li.querySelectorAll('button');p.setAttribute('aria-label','Aggiungi guadagno o spesa a '+mname(ym));e.setAttribute('aria-label','Modifica '+mname(ym));
       p.onclick=()=>openM(mid(ym));e.onclick=()=>{$('cy').value=ym.slice(0,4);$('cm').value=ym.slice(5);dirty=false;draw();$('cf').scrollIntoView({block:'center'});$('ci').focus({preventScroll:true})};mrows.set(ym,li)}
     const want=prev?prev.nextSibling:$('months').firstChild;if(li!==want)$('months').insertBefore(li,want);prev=li;
     const q=x=>li.querySelector(x),u=o.inc-o.exp,p=o.inc?Math.floor(Math.max(0,u)/o.inc*100):0;
-    q('b').textContent=mname(o.ym);q('.tot').textContent='Guadagno '+eur(o.inc)+', spese '+eur(o.exp);
+    q('b').textContent=mname(o.ym);setDesc(q('.desc'),o);q('.tot').textContent='Guadagno '+eur(o.inc)+', spese '+eur(o.exp);
     q('.left').textContent='Utile '+eur(u)+(u>0?' ('+p+'%)':'');q('.left').classList.toggle('neg',u<0);
     q('.track').setAttribute('aria-label',p+'% del guadagno rimasto');q('.track i').style.width=(o.inc?Math.max(0,u)/o.inc*100:0)+'%'}
   const ym=sel(),o=items.get(mid(ym))||{inc:0,exp:0},u=o.inc-o.exp,s=o.inc?Math.max(0,u)/o.inc*100:0,Y=L.filter(x=>x.ym.slice(0,4)===ym.slice(0,4)),yu=Y.reduce((a,x)=>a+x.inc-x.exp,0);
@@ -208,7 +214,7 @@ function draw(){
     const want=prev?prev.nextSibling:$('list').firstChild;if(li!==want)$('list').insertBefore(li,want);prev=li;
     const q=s=>li.querySelector(s),p=pc(o.got,o.goal),k=ok(o);
     li.classList.toggle('ok',k);li.hidden=tab==='corso'&&k||tab==='fatti'&&!k;shown+=!li.hidden;
-    q('b').textContent=o.name;q('strong').textContent=eur(o.got);q('.of').textContent='su '+eur(o.goal);
+    q('b').textContent=o.name;setDesc(q('.desc'),o);q('strong').textContent=eur(o.got);q('.of').textContent='su '+eur(o.goal);
     q('.left').textContent=k?(o.got>o.goal?t.over+eur(o.got-o.goal)+' in più':t.ok):p+'%'+t.left+eur(o.goal-o.got);
     q('.chk').setAttribute('aria-pressed',k);q('.chk').setAttribute('aria-label',t.mark+o.name);
     q('.ad').setAttribute('aria-label',t.act+o.name);q('.ed').setAttribute('aria-label','Modifica '+o.name);
@@ -227,7 +233,7 @@ function read(n,g,s,e){
   const bad=!name?[n,T[view].e1]:!(goal>0)?[g,T[view].e2]:!(got>=0)?[s,T[view].e3]:null;
   $(e).hidden=!bad;if(bad){$(e).textContent=bad[1];$(bad[0]).focus();return}return{name,goal,got}}
 $('new').onsubmit=ev=>{ev.preventDefault();if(!ready)return;const v=read('n','g','s','e1');if(!v)return;
-  if(tab!=='tutti')tab='tutti';save(Date.now().toString(36)+Math.random().toString(36).slice(2,8),{...v,at:Date.now(),...(view==='m'&&{kind:'m'})});$('new').reset();$('n').focus()};
+  if(tab!=='tutti')tab='tutti';save(Date.now().toString(36)+Math.random().toString(36).slice(2,8),{...v,...descOf('nd'),at:Date.now(),...(view==='m'&&{kind:'m'})});$('new').reset();$('n').focus()};
 
 function openM(id){const o=items.get(id);if(!o)return;cur=id;const c=o.kind==='c';$('mt').textContent=c?mname(o.ym):o.name;$('ms').textContent=c?'Utile rimasto '+eur(o.inc-o.exp):eur(o.got)+' su '+eur(o.goal);$('amt').value='';$('e2').hidden=true;
   const m=c?0:o.goal-o.got;$('pre').replaceChildren(...[...(T[view].pre||T.m.pre),...(m>0?[m]:[])].map((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=i===5?'Tutto: '+eur(c):eur(c);b.onclick=()=>{$('amt').value=plain(c)};return b}));
@@ -238,18 +244,18 @@ function move(sign){const o=items.get(cur),c=cents($('amt').value);if(!(c>0)){$(
   const id=cur,{prev,...r}=o,got=Math.max(0,o.got+sign*c);save(id,{...r,got});
   toast(got>=o.goal&&o.got<o.goal?T[view].ok+': '+o.name:(sign>0?T[view].in:'Tolti ')+eur(Math.abs(got-o.got)),()=>save(id,o))}
 $('fm').onsubmit=e=>{e.preventDefault();move(1)};$('minus').onclick=()=>move(-1);
-function openE(id){const o=items.get(id);if(!o)return;cur=id;$('en').value=o.name;$('eg').value=plain(o.goal);$('es').value=plain(o.got);$('e3').hidden=true;$('de').showModal()}
-$('fe').onsubmit=e=>{e.preventDefault();const v=read('en','eg','es','e3');if(!v)return;$('de').close();const o=items.get(cur);if(o)save(cur,{...v,at:o.at,...(o.kind&&{kind:o.kind})})};
+function openE(id){const o=items.get(id);if(!o)return;cur=id;$('en').value=o.name;$('eg').value=plain(o.goal);$('es').value=plain(o.got);$('ed').value=o.desc||'';$('e3').hidden=true;$('de').showModal()}
+$('fe').onsubmit=e=>{e.preventDefault();const v=read('en','eg','es','e3');if(!v)return;$('de').close();const o=items.get(cur);if(o)save(cur,{...v,...descOf('ed'),at:o.at,...(o.kind&&{kind:o.kind})})};
 $('del').onclick=()=>{$('de').close();const id=cur,o=items.get(id);if(o){save(id,null);toast('“'+o.name+'” eliminato',()=>save(id,o))}};
 document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 
 // Un aggiornamento della pagina non cancella ciò che si sta scrivendo
-const ids=['n','g','s','amt','en','eg','es'],hot=window.claude?.hot;let draft=null;
-hot?.snapshot?.(()=>({v:ids.map(i=>$(i).value),c:[$('cm').value,$('cy').value,$('ci').value,$('ce').value,dirty],view,tab,cur,d:$('dm').open?'m':$('de').open?'e':''}));
-const back=d=>{if(d?.v){draft=d;ids.slice(0,3).forEach((i,k)=>{$(i).value=d.v[k]});if(d.view)view=d.view;tab=d.tab;if(d.c){[$('cm').value,$('cy').value,$('ci').value,$('ce').value,dirty]=d.c}show();ready&&start()}};
+const ids=['n','g','s','nd','amt','en','eg','es','ed'],hot=window.claude?.hot;let draft=null;
+hot?.snapshot?.(()=>({v:ids.map(i=>$(i).value),c:[$('cm').value,$('cy').value,$('ci').value,$('ce').value,dirty,$('cn').value],view,tab,cur,d:$('dm').open?'m':$('de').open?'e':''}));
+const back=d=>{if(d?.v?.length===ids.length){draft=d;ids.slice(0,4).forEach((i,k)=>{$(i).value=d.v[k]});if(d.view)view=d.view;tab=d.tab;if(d.c){[$('cm').value,$('cy').value,$('ci').value,$('ce').value,dirty,$('cn').value='']=d.c}show();ready&&start()}};
 if(hot?.ready)hot.ready(back);else back(hot?.data);
 function start(){ready=true;draw();$('addb').disabled=$('cb').disabled=false;
-  if(draft){const d=draft;draft=null;if(d.d&&items.has(d.cur)){d.d==='m'?openM(d.cur):openE(d.cur);ids.slice(3).forEach((i,k)=>{$(i).value=d.v[k+3]})}}}
+  if(draft){const d=draft;draft=null;if(d.d&&items.has(d.cur)){d.d==='m'?openM(d.cur):openE(d.cur);ids.slice(4).forEach((i,k)=>{$(i).value=d.v[k+4]})}}}
 function local(){try{items=new Map(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{}$('note').textContent='I dati restano solo su questo telefono. Salva una copia ogni tanto.';start()}
 
 $('exp').onclick=async()=>{
