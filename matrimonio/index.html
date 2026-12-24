@@ -23,8 +23,8 @@ select{display:block;width:100%;height:50px;margin-top:6px;padding:0 12px;font:5
 .spese{--pale:#fff8dc;--mint:#ffe27a;--bar:#0b0d0c;--done:#7a5d00;--btn:#0b0d0c}
 .sposi{--pale:#f5f0ff;--mint:#dccbff;--bar:#0b0d0c;--done:#5b3fa8;--btn:#0b0d0c}
 .patri{--pale:#fff1e6;--mint:#ffc59b;--bar:#0b0d0c;--done:#a04a10;--btn:#0b0d0c}
-.patri dl div:not(:first-child){display:none}.lista.patri #wr{font-size:clamp(36px,5vw,72px);overflow-wrap:anywhere}
-#pf{display:grid;gap:14px}#pf .pri{min-height:52px;font-size:16px}#pa{height:70px;font:700 34px "Space Grotesk",sans-serif}
+.lista.patri #wr{font-size:clamp(36px,5vw,72px);overflow-wrap:anywhere}
+#pf{display:grid;gap:14px;padding-bottom:28px;border-bottom:1.5px solid var(--ink)}#pf .two button{min-height:52px;font-size:16px;flex:0 0 auto}#pf #pb{flex:3 1 150px}.srow .track{grid-column:1/-1}
 .lista .pct{display:none}.lista #wr{font-size:clamp(44px,6vw,84px);letter-spacing:-.04em}
 #sf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding-bottom:28px;border-bottom:1.5px solid var(--ink)}
 #sf .two{grid-column:1/-1}#sf .two button{min-height:52px;font-size:16px;flex:0 0 auto}#sf #sb{flex:3 1 150px}
@@ -113,8 +113,11 @@ button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 <label class="w">Descrizione (facoltativa)<textarea id="cn" rows="2" maxlength="500" placeholder="Es. tredicesima, bollette, regali"></textarea></label>
 <p class="err" id="e4" role="alert" hidden></p>
 <div class="two"><button class="pri" id="cb" disabled>Salva mese</button><button type="button" id="cd" hidden>Elimina</button></div></form>
-<form id="pf" novalidate autocomplete="off" hidden><label>Patrimonio totale in euro<input id="pa" inputmode="decimal" placeholder="0"></label>
-<p class="err" id="e6" role="alert" hidden></p><button class="pri" id="pb" disabled>Salva</button></form>
+<form id="pf" novalidate autocomplete="off" hidden><label>Da dove proviene<input id="pn" maxlength="80" placeholder="Es. UniCredit, contanti, investimenti"></label>
+<label>Importo in euro<input id="pa" inputmode="decimal" placeholder="0"></label>
+<label>Descrizione (facoltativa)<textarea id="pc" rows="2" maxlength="500"></textarea></label>
+<p class="err" id="e6" role="alert" hidden></p>
+<div class="two"><button class="pri" id="pb" disabled>Aggiungi voce</button><button type="button" id="px" hidden>Elimina</button><button type="button" id="pq" hidden>Annulla</button></div></form>
 <form id="sf" novalidate autocomplete="off" hidden>
 <label class="w">Spesa<input id="sn" maxlength="80"></label>
 <label>Importo in euro<input id="sa" inputmode="decimal" placeholder="0"></label><label>Giorno<input id="sd" type="date"></label>
@@ -123,7 +126,7 @@ button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 <div class="two"><button class="pri" id="sb" disabled>Aggiungi spesa</button><button type="button" id="sx" hidden>Elimina</button><button type="button" id="sq" hidden>Annulla</button></div></form>
 <div id="mnav" hidden><button id="mp" aria-label="Mese precedente"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="ml" aria-live="polite"></h2><button id="mx" aria-label="Mese successivo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <div class="tabs" id="tabs" hidden></div>
-<ul id="list"></ul><ul id="months" hidden></ul><ul id="spent" hidden></ul>
+<ul id="list"></ul><ul id="months" hidden></ul><ul id="spent" hidden></ul><ul id="assets" hidden></ul>
 <div id="empty"><h2 id="et">Carico la tua lista…</h2><p id="ep"></p></div>
 <p id="note" role="status"></p>
 <div id="tools"><button id="exp">Salva una copia</button><button id="imp">Ripristina una copia</button><input type="file" id="file" accept=".json,application/json" hidden></div>
@@ -154,13 +157,13 @@ T.c={h:'Mensile'};T.p={h:'Patrimonio'};T.s={h:'Spese del mese',ph:'Es. Supermerc
 const route=()=>'m';
 let view=route();
 function show(){const t=T[view];const c=view==='c',l=view==='s'||view==='w',w=view==='p';document.body.className={m:'nozze',c:'mese',s:'lista spese',w:'lista sposi',p:'lista patri'}[view]||'';
-  $('new').hidden=$('list').hidden=c||l||w;$('pf').hidden=!w;$('sf').hidden=$('mnav').hidden=$('spent').hidden=!l;if(l)$('sn').placeholder=t.ph;$('cf').hidden=$('months').hidden=!c;
+  $('new').hidden=$('list').hidden=c||l||w;$('pf').hidden=$('assets').hidden=!w;$('sf').hidden=$('mnav').hidden=$('spent').hidden=!l;if(l)$('sn').placeholder=t.ph;$('cf').hidden=$('months').hidden=!c;
   for(const [i,k] of [['h','h'],['ln','n'],['lg','g'],['ls','s'],['xn','n'],['xg','g'],['xs','es'],['addb','add'],['plus','plus']])if(t[k])$(i).textContent=t[k];
   $('minus').textContent=c?'Aggiungi spesa':'Togli';if(c)$('plus').textContent='Aggiungi guadagno';
   if(!c){$('d1').textContent='Rimasti da pagare';$('d2').textContent='Totale';$('d3').textContent='Pagati';$('wr').className=''}
   if(!c&&!l&&!w)$('n').placeholder=t.ph;$('e1').hidden=true;$('sum').hidden=view!=='o';$('wed').hidden=view==='o';
   document.querySelectorAll('nav a').forEach((a,i)=>i==='omcswp'.indexOf(view)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));draw()}
-addEventListener('hashchange',()=>{const v=route();if(v===view)return;document.querySelectorAll('dialog[open]').forEach(d=>d.close());view=v;tab='tutti';pdirty=false;editS(null);show()});
+addEventListener('hashchange',()=>{const v=route();if(v===view)return;document.querySelectorAll('dialog[open]').forEach(d=>d.close());view=v;tab='tutti';editP(null);editS(null);show()});
 let items=new Map,rows=new Map,ready=false,db=null,base='',tab='tutti',cur=null,pend=0,last=null,undo=null,tm,chains={};
 
 function toast(t,u){$('tt').textContent=t;undo=u||null;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,7000)}
@@ -265,16 +268,34 @@ function drawS(){
   $('sub').textContent=inc?'Hai speso il '+Math.round(tot/inc*100)+'% del guadagno del mese':'Totale del '+y+': '+eur(yt);
   $('tabs').hidden=true;if(ready){$('empty').hidden=!!L.length;$('et').textContent='Nessuna spesa in '+mname(ym).toLowerCase();$('ep').textContent='Scrivi il nome e l’importo: il totale del mese si calcola da solo.'}
 }
-// Patrimonio: un solo valore, {kind:'p',amt,at}
-let pdirty=false;
-$('pa').oninput=()=>{pdirty=true};
-$('pf').onsubmit=e=>{e.preventDefault();if(!ready)return;const amt=cents($('pa').value),bad=!(amt>=0);$('e6').hidden=!bad;
-  if(bad){$('e6').textContent='Scrivi il patrimonio, per esempio 25.000.';$('pa').focus();return}
-  const old=items.get('patrimonio');pdirty=false;$('pa').blur();save('patrimonio',{kind:'p',name:'Patrimonio',amt,at:Date.now()});toast('Patrimonio salvato',()=>{pdirty=false;save('patrimonio',old||null)})};
-function drawP(){const o=items.get('patrimonio');if(!pdirty){$('pa').value=o?plain(o.amt):'';$('e6').hidden=true}
-  $('fill').style.height=(o?100:0)+'%';$('d1').textContent='Patrimonio totale';$('wr').textContent=eur(o?o.amt:0);
-  const d=o&&new Date(o.at);$('sub').textContent=d?'Aggiornato il '+d.getDate()+' '+MO[d.getMonth()].toLowerCase()+' '+d.getFullYear():'Scrivi quanto hai in tutto';
-  $('tabs').hidden=true;if(ready)$('empty').hidden=true}
+// Patrimonio: una voce per provenienza, {kind:'p',name,amt,desc,at}; il totale è la somma
+const arows=new Map;let pedit=null;
+function editP(id){const o=id&&items.get(id);pedit=o?id:null;$('pn').value=o?o.name:'';$('pa').value=o?plain(o.amt):'';$('pc').value=o?.desc||'';$('e6').hidden=true;btnP()}
+function btnP(){$('pb').textContent=pedit?'Salva modifiche':'Aggiungi voce';$('px').hidden=$('pq').hidden=!pedit}
+$('pq').onclick=()=>editP(null);
+$('px').onclick=()=>{const id=pedit,o=items.get(id);editP(null);if(o){save(id,null);toast('“'+o.name+'” eliminata',()=>save(id,o))}};
+$('pf').onsubmit=e=>{e.preventDefault();if(!ready)return;
+  const name=$('pn').value.trim(),amt=cents($('pa').value),bad=!name?['pn','Scrivi da dove proviene, per esempio UniCredit.']:!(amt>=0)?['pa','Scrivi l’importo, per esempio 3.000.']:null;
+  $('e6').hidden=!bad;if(bad){$('e6').textContent=bad[1];$(bad[0]).focus();return}
+  const old=pedit&&items.get(pedit),id=old?pedit:Date.now().toString(36)+Math.random().toString(36).slice(2,8),v={kind:'p',name,amt,...descOf('pc'),at:Date.now()};
+  editP(null);save(id,v);toast(old?'Modifica salvata':name+' aggiunto al patrimonio',()=>save(id,old||null));if(!old)$('pn').focus()};
+function drawP(){
+  if(ready&&pedit&&!items.has(pedit))editP(null);btnP();
+  const L=[...items].filter(x=>x[1].kind==='p').sort((a,b)=>b[1].amt-a[1].amt||(a[0]<b[0]?-1:1)),here=new Set(L.map(x=>x[0])),tot=L.reduce((a,x)=>a+x[1].amt,0);
+  for(const [id,li] of arows)if(!here.has(id)){li.remove();arows.delete(id)}
+  let prev=null;
+  for(const [id,o] of L){let li=arows.get(id);
+    if(!li){li=document.createElement('li');li.className='row srow';li.innerHTML='<b></b><div class="act"><strong></strong><button>Modifica</button></div><p class="desc"></p><div class="track" role="img"><i></i></div><p class="day"></p>';
+      li.querySelector('button').onclick=()=>{editP(id);$('pf').scrollIntoView({block:'center'});$('pn').focus({preventScroll:true})};arows.set(id,li)}
+    const want=prev?prev.nextSibling:$('assets').firstChild;if(li!==want)$('assets').insertBefore(li,want);prev=li;
+    const q=x=>li.querySelector(x),k=tot?o.amt/tot*100:0,t=Math.round(k)+'% del patrimonio';
+    q('b').textContent=o.name;q('strong').textContent=eur(o.amt);q('button').setAttribute('aria-label','Modifica '+o.name);setDesc(q('.desc'),o);
+    q('.track').setAttribute('aria-label',t);q('.track i').style.width=k+'%';q('.day').textContent=t}
+  $('fill').style.height=(L.length?100:0)+'%';$('d1').textContent='Patrimonio totale';$('wr').textContent=eur(tot);
+  $('d2').textContent='Voci';$('wt').textContent=L.length;$('d3').textContent='La più alta';$('wp').textContent=eur(L.length?L[0][1].amt:0);
+  const d=L.length&&new Date(Math.max(...L.map(x=>x[1].at)));$('sub').textContent=d?'Aggiornato il '+d.getDate()+' '+MO[d.getMonth()].toLowerCase()+' '+d.getFullYear():'Il totale si calcola dalle voci che aggiungi';
+  $('tabs').hidden=true;if(ready){$('empty').hidden=!!L.length;$('et').textContent='Nessuna voce inserita';$('ep').textContent='Scrivi da dove proviene e l’importo, per esempio UniCredit 3.000: il totale si aggiorna da solo.'}
+}
 function draw(){
   if(view==='p')return drawP();
   if(view==='c')return drawC();if(view==='s'||view==='w')return drawS();
@@ -323,8 +344,8 @@ document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog
 
 // Un aggiornamento della pagina non cancella ciò che si sta scrivendo
 const ids=['n','g','s','nd','amt','en','eg','es','ed'],hot=window.claude?.hot;let draft=null;
-hot?.snapshot?.(()=>({v:ids.map(i=>$(i).value),c:[$('cm').value,$('cy').value,$('ci').value,$('ce').value,dirty,$('cn').value],s:[$('sn').value,$('sa').value,$('sd').value,$('sc').value,dayOn,sm,edit],p:[$('pa').value,pdirty],view,tab,cur,d:$('dm').open?'m':$('de').open?'e':''}));
-const back=d=>{if(d?.v?.length===ids.length){draft=d;ids.slice(0,4).forEach((i,k)=>{$(i).value=d.v[k]});if(d.view)view=d.view;tab=d.tab;if(d.c){[$('cm').value,$('cy').value,$('ci').value,$('ce').value,dirty,$('cn').value='']=d.c}if(d.s){[$('sn').value,$('sa').value,$('sd').value,$('sc').value,dayOn,sm,edit]=d.s}if(d.p){[$('pa').value,pdirty]=d.p}show();ready&&start()}};
+hot?.snapshot?.(()=>({v:ids.map(i=>$(i).value),c:[$('cm').value,$('cy').value,$('ci').value,$('ce').value,dirty,$('cn').value],s:[$('sn').value,$('sa').value,$('sd').value,$('sc').value,dayOn,sm,edit],p:[$('pn').value,$('pa').value,$('pc').value,pedit],view,tab,cur,d:$('dm').open?'m':$('de').open?'e':''}));
+const back=d=>{if(d?.v?.length===ids.length){draft=d;ids.slice(0,4).forEach((i,k)=>{$(i).value=d.v[k]});if(d.view)view=d.view;tab=d.tab;if(d.c){[$('cm').value,$('cy').value,$('ci').value,$('ce').value,dirty,$('cn').value='']=d.c}if(d.s){[$('sn').value,$('sa').value,$('sd').value,$('sc').value,dayOn,sm,edit]=d.s}if(d.p?.length===4){[$('pn').value,$('pa').value,$('pc').value,pedit]=d.p}show();ready&&start()}};
 if(hot?.ready)hot.ready(back);else back(hot?.data);
 function start(){ready=true;draw();$('addb').disabled=$('cb').disabled=$('sb').disabled=$('pb').disabled=false;
   if(draft){const d=draft;draft=null;if(d.d&&items.has(d.cur)){d.d==='m'?openM(d.cur):openE(d.cur);ids.slice(4).forEach((i,k)=>{$(i).value=d.v[k+4]})}}}
