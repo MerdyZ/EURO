@@ -1,4 +1,4 @@
-const C='nozze-ed72ec66',F=['./','manifest.webmanifest','inter.woff2','space.woff2','icon-180.png','icon-192.png'];
+const C='nozze-5cc710ce',F=['./','manifest.webmanifest','inter.woff2','space.woff2','icon-180.png','icon-192.png'];
 addEventListener('install',e=>{skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))))});
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('nozze-')&&x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 // Prima la rete, per avere gli aggiornamenti; senza connessione la copia salvata
